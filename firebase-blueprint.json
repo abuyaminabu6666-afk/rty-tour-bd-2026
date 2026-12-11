@@ -1,0 +1,519 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account profile and wallet balance summary.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "displayName": { "type": "string", "description": "Display name of the player." },
+        "email": { "type": "string", "description": "Verified email address (PII)." },
+        "photoUrl": { "type": "string", "description": "Optional profile photo URL." },
+        "ffIgn": { "type": "string", "description": "Optional Free Fire In-Game Name." },
+        "ffUid": { "type": "string", "description": "Optional Free Fire UID." },
+        "phone": { "type": "string", "description": "Optional player contact phone (PII)." },
+        "accountCompleted": { "type": "boolean", "description": "Whether user completed account onboarding." },
+        "deviceHash": { "type": "string", "description": "SHA-256 hardware device fingerprint for current session." },
+        "registeredDeviceHash": { "type": "string", "description": "Immutable hardware fingerprint where this account originally completed registration." },
+        "securityStatus": { "type": "string", "enum": ["CLEAN", "EMULATOR", "TAMPERED"], "description": "On-device anti-emulator & anti-panel scan status." },
+        "cheatStrikes": { "type": "integer", "description": "Anti-cheat violation strike count." },
+        "banned": { "type": "boolean", "description": "Whether the account is suspended for cheating, panels, or emulator use." },
+        "banReason": { "type": "string", "description": "Reason for account suspension." },
+        "withdrawPassHash": { "type": "string", "description": "Salted SHA-256 hash of user's withdraw password." },
+        "referralCode": { "type": "string", "description": "Unique referral code owned by this player." },
+        "referredByUserId": { "type": "string", "description": "UID of the player who referred this user." },
+        "referredByCode": { "type": "string", "description": "Referral code claimed by this user." },
+        "referralCount": { "type": "integer", "description": "Number of friends successfully referred." },
+        "referralEarnings": { "type": "integer", "description": "Total BDT earned from referral bonuses." },
+        "walletBalance": { "type": "integer", "description": "Current wallet balance in BDT." },
+        "totalDeposited": { "type": "integer", "description": "Cumulative approved deposits in BDT." },
+        "totalSpent": { "type": "integer", "description": "Cumulative match entry fees spent in BDT." },
+        "totalWithdrawn": { "type": "integer", "description": "Cumulative withdrawn amount in BDT." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "displayName", "email", "accountCompleted", "walletBalance", "totalDeposited", "totalSpent", "createdAt", "updatedAt"]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Immutable ledger entry for wallet deposits, match entry fees, withdrawals, referral bonuses, and prize payouts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["DEPOSIT", "MATCH_ENTRY", "MATCH_REFUND", "PRIZE", "WITHDRAW", "WITHDRAW_REFUND", "REFERRAL_BONUS", "OWNER_PAYOUT", "DIAMOND_TOPUP", "DIAMOND_REFUND"] },
+        "method": { "type": "string", "enum": ["BKASH", "NAGAD", "WALLET", "REFERRAL"] },
+        "amount": { "type": "integer" },
+        "title": { "type": "string" },
+        "referenceId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "method", "amount", "title", "createdAt"]
+    },
+    "DepositRequest": {
+      "title": "DepositRequest",
+      "description": "User Send-Money deposit request submitted via bKash or Nagad.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "method": { "type": "string", "enum": ["BKASH", "NAGAD"] },
+        "senderNumber": { "type": "string" },
+        "trxId": { "type": "string" },
+        "amount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "adminNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "method", "senderNumber", "trxId", "amount", "status", "createdAt", "updatedAt"]
+    },
+    "WithdrawRequest": {
+      "title": "WithdrawRequest",
+      "description": "Password-protected bKash or Nagad withdrawal request submitted by a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "method": { "type": "string", "enum": ["BKASH", "NAGAD"] },
+        "receiverNumber": { "type": "string" },
+        "amount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "adminNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "method", "receiverNumber", "amount", "status", "createdAt", "updatedAt"]
+    },
+    "TournamentMatch": {
+      "title": "TournamentMatch",
+      "description": "Customizable Free Fire tournament match created by the organizer/admin.",
+      "type": "object",
+      "properties": {
+        "createdBy": { "type": "string" },
+        "title": { "type": "string" },
+        "mode": { "type": "string" },
+        "mapName": { "type": "string" },
+        "rulesNote": { "type": "string" },
+        "mobileOnly": { "type": "boolean" },
+        "selfRegistrationOpen": { "type": "boolean", "description": "Whether players can self-register directly into this match." },
+        "entryFee": { "type": "integer" },
+        "prizePool": { "type": "integer" },
+        "perKillPrize": { "type": "integer" },
+        "winPoints": { "type": "integer" },
+        "killPoints": { "type": "integer" },
+        "maxSlots": { "type": "integer" },
+        "registeredCount": { "type": "integer" },
+        "scheduledTime": { "type": "string" },
+        "matchDate": { "type": "string" },
+        "matchTime": { "type": "string" },
+        "scheduledEpochMillis": { "type": "integer", "description": "Optional epoch timestamp (ms) for pre-match push reminder." },
+        "status": { "type": "string", "enum": ["UPCOMING", "LIVE", "COMPLETED", "CANCELLED"] },
+        "published": { "type": "boolean" },
+        "winnerTeam": { "type": "string" },
+        "cancelReason": { "type": "string", "description": "Optional reason when organizer cancels the match and triggers auto-refunds." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["createdBy", "title", "mode", "mapName", "entryFee", "prizePool", "perKillPrize", "winPoints", "killPoints", "maxSlots", "registeredCount", "scheduledTime", "status", "published", "createdAt", "updatedAt"]
+    },
+    "MatchRoomCredentials": {
+      "title": "MatchRoomCredentials",
+      "description": "Private Free Fire custom room ID and password accessible only to registered players and admin.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "roomPassword": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "roomPassword", "updatedAt"]
+    },
+    "MatchRegistration": {
+      "title": "MatchRegistration",
+      "description": "Team/player registration and live match scoreboard stats.",
+      "type": "object",
+      "properties": {
+        "matchId": { "type": "string" },
+        "userId": { "type": "string" },
+        "teamName": { "type": "string" },
+        "playerNames": { "type": "array" },
+        "paidAmount": { "type": "integer" },
+        "kills": { "type": "integer" },
+        "placement": { "type": "integer" },
+        "matchPoints": { "type": "integer" },
+        "refunded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["matchId", "userId", "teamName", "playerNames", "paidAmount", "kills", "placement", "matchPoints", "createdAt", "updatedAt"]
+    },
+    "RegistrationPrivateContact": {
+      "title": "RegistrationPrivateContact",
+      "description": "Isolated PII contact number for a match registration.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "matchId": { "type": "string" },
+        "contactNumber": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "matchId", "contactNumber", "createdAt"]
+    },
+    "TournamentStanding": {
+      "title": "TournamentStanding",
+      "description": "Cumulative tournament points table and ranking entry auto-updated after each match.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "teamName": { "type": "string" },
+        "matchesPlayed": { "type": "integer" },
+        "booyahWins": { "type": "integer" },
+        "totalKills": { "type": "integer" },
+        "placementPoints": { "type": "integer" },
+        "killPoints": { "type": "integer" },
+        "totalPoints": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "teamName", "matchesPlayed", "booyahWins", "totalKills", "placementPoints", "killPoints", "totalPoints", "published", "createdAt", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Live support conversation thread between a player and admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "subject": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "REPLIED", "RESOLVED"] },
+        "lastMessage": { "type": "string" },
+        "unreadByAdmin": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "subject", "status", "lastMessage", "unreadByAdmin", "createdAt", "updatedAt"]
+    },
+    "SupportMessage": {
+      "title": "SupportMessage",
+      "description": "Individual message inside a live support ticket.",
+      "type": "object",
+      "properties": {
+        "ticketId": { "type": "string" },
+        "ticketOwnerId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderRole": { "type": "string", "enum": ["USER", "ADMIN"] },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ticketId", "ticketOwnerId", "senderId", "senderName", "senderRole", "text", "createdAt"]
+    },
+    "CheatReport": {
+      "title": "CheatReport",
+      "description": "Fair-play report against suspected panel, hack, cheat, or PC emulator users.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "reporterName": { "type": "string" },
+        "matchId": { "type": "string" },
+        "matchTitle": { "type": "string" },
+        "suspectUserId": { "type": "string" },
+        "suspectName": { "type": "string" },
+        "suspectUid": { "type": "string" },
+        "cheatType": { "type": "string", "enum": ["PANEL_AIMBOT", "WALLHACK_ESP", "SPEED_FLY_HACK", "PC_EMULATOR", "TEAMING", "OTHER"] },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "BANNED", "WARNED", "DISMISSED"] },
+        "adminNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "reporterName", "suspectName", "suspectUid", "cheatType", "description", "status", "createdAt", "updatedAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Dynamic organizer settings for bKash/Nagad numbers, announcement, referral bonus, and anti-cheat shield.",
+      "type": "object",
+      "properties": {
+        "bkashNumber": { "type": "string" },
+        "nagadNumber": { "type": "string" },
+        "announcementText": { "type": "string" },
+        "antiCheatLockEnabled": { "type": "boolean" },
+        "referralBonusAmount": { "type": "integer" },
+        "telegramChannelUrl": { "type": "string", "description": "Official Telegram channel/group invite link shown at the top of the app." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bkashNumber", "nagadNumber", "announcementText", "updatedAt"]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "Completed referral claim tying a new player to the referrer and crediting bonus rewards.",
+      "type": "object",
+      "properties": {
+        "referrerId": { "type": "string" },
+        "referredUserId": { "type": "string" },
+        "referredName": { "type": "string" },
+        "code": { "type": "string" },
+        "bonusAmount": { "type": "integer" },
+        "welcomeBonus": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referrerId", "referredUserId", "referredName", "code", "bonusAmount", "welcomeBonus", "createdAt"]
+    },
+    "AdminEntry": {
+      "title": "AdminEntry",
+      "description": "Co-admin or second-tier match Officer privilege grant created by the Super Admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["ADMIN", "OFFICER"], "description": "ADMIN has full tournament control; OFFICER can set match Room ID & Password and start matches." },
+        "promotedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "promotedBy", "createdAt"]
+    },
+    "OwnerWallet": {
+      "title": "OwnerWallet",
+      "description": "Organizer revenue wallet automatically credited with player match entry fees.",
+      "type": "object",
+      "properties": {
+        "walletBalance": { "type": "integer" },
+        "totalCollected": { "type": "integer" },
+        "totalWithdrawn": { "type": "integer" },
+        "lastMatchId": { "type": "string" },
+        "lastOrderId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["walletBalance", "totalCollected", "totalWithdrawn", "createdAt", "updatedAt"]
+    },
+    "OwnerWalletTransaction": {
+      "title": "OwnerWalletTransaction",
+      "description": "Ledger entry for organizer match fee collections, diamond top-up orders, cash-outs, and transfers to personal wallet.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["ENTRY_FEE_COLLECTED", "MATCH_CANCEL_REFUND", "DIAMOND_ORDER_COLLECTED", "OWNER_WITHDRAW", "TRANSFER_TO_PERSONAL"] },
+        "method": { "type": "string", "enum": ["WALLET", "BKASH", "NAGAD"] },
+        "amount": { "type": "integer" },
+        "title": { "type": "string" },
+        "matchId": { "type": "string" },
+        "orderId": { "type": "string" },
+        "payerUserId": { "type": "string" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "method", "amount", "title", "createdAt"]
+    },
+    "DiamondPackage": {
+      "title": "DiamondPackage",
+      "description": "Free Fire Diamond & Membership top-up offer/package managed by admin.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "gameName": { "type": "string" },
+        "diamonds": { "type": "integer" },
+        "bonusDiamonds": { "type": "integer" },
+        "priceBdt": { "type": "integer" },
+        "category": { "type": "string", "enum": ["UID_TOPUP", "MEMBERSHIP", "AIRDROP"] },
+        "badgeText": { "type": "string" },
+        "imageBase64": { "type": "string" },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "active": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "diamonds", "priceBdt", "category", "active", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "DiamondOrder": {
+      "title": "DiamondOrder",
+      "description": "Free Fire Diamond top-up order submitted by a player with their UID and payment details for admin manual fulfillment.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "packageId": { "type": "string" },
+        "packageName": { "type": "string" },
+        "diamonds": { "type": "integer" },
+        "priceBdt": { "type": "integer" },
+        "ffUid": { "type": "string" },
+        "ffIgn": { "type": "string" },
+        "paymentMethod": { "type": "string", "enum": ["WALLET", "BKASH", "NAGAD"] },
+        "senderNumber": { "type": "string" },
+        "trxId": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "PROCESSING", "APPROVED", "COMPLETED", "REJECTED", "CANCELLED"] },
+        "adminNote": { "type": "string" },
+        "refunded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "packageId", "packageName", "diamonds", "priceBdt", "ffUid", "paymentMethod", "status", "refunded", "createdAt", "updatedAt"]
+    },
+    "SuperAdminConfig": {
+      "title": "SuperAdminConfig",
+      "description": "Dynamic active Super Admin owner pointer allowing ownership transfer.",
+      "type": "object",
+      "properties": {
+        "superAdminUid": { "type": "string" },
+        "superAdminEmail": { "type": "string" },
+        "superAdminName": { "type": "string" },
+        "transferredByUid": { "type": "string" },
+        "transferredByEmail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["superAdminUid", "superAdminEmail", "superAdminName", "transferredByUid", "createdAt", "updatedAt"]
+    },
+    "NormalAdminSlot": {
+      "title": "NormalAdminSlot",
+      "description": "Fixed Normal Admin slot (admin_1, admin_2, admin_3) created and controlled by the Super Admin, strictly scoped to Create Match and Delete Match.",
+      "type": "object",
+      "properties": {
+        "slotId": { "type": "string", "enum": ["admin_1", "admin_2", "admin_3"] },
+        "slotNumber": { "type": "integer", "description": "Fixed slot index 1, 2, or 3." },
+        "displayName": { "type": "string" },
+        "email": { "type": "string", "description": "Lowercase verified Google account email assigned to this Normal Admin slot." },
+        "passwordHash": { "type": "string", "description": "Salted SHA-256 hash of the slot password assigned by Super Admin." },
+        "role": { "type": "string", "enum": ["NORMAL_ADMIN"] },
+        "active": { "type": "boolean", "description": "Whether this Normal Admin slot currently has active access." },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slotId", "slotNumber", "displayName", "email", "passwordHash", "role", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AdminActivityLog": {
+      "title": "AdminActivityLog",
+      "description": "Immutable audit log of actions performed by the Super Admin and Normal Admins.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorName": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "actorRole": { "type": "string", "enum": ["SUPER_ADMIN", "NORMAL_ADMIN"] },
+        "slotId": { "type": "string", "description": "Optional Normal Admin slotId (admin_1..admin_3)." },
+        "actionType": { "type": "string", "enum": ["CREATE_MATCH", "EDIT_MATCH", "DELETE_MATCH", "CANCEL_MATCH", "TOGGLE_PUBLISH", "SET_ROOM", "UPDATE_STATUS", "END_MATCH", "CREATE_OFFER", "EDIT_OFFER", "DELETE_OFFER", "UPDATE_ORDER", "DEPOSIT_DECISION", "WITHDRAW_DECISION", "BAN_PLAYER", "UNBAN_PLAYER", "UNBIND_DEVICE", "UPDATE_SETTINGS", "CREATE_NORMAL_ADMIN", "UPDATE_NORMAL_ADMIN", "TOGGLE_ADMIN_ACCESS", "DELETE_NORMAL_ADMIN", "TRANSFER_SUPER_ADMIN"] },
+        "targetId": { "type": "string" },
+        "targetTitle": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorName", "actorEmail", "actorRole", "actionType", "targetTitle", "createdAt"]
+    },
+    "DeviceLock": {
+      "title": "DeviceLock",
+      "description": "1-Account-Per-Device binding enforcing that only one user ID can log into a given physical device.",
+      "type": "object",
+      "properties": {
+        "deviceHash": { "type": "string" },
+        "boundUserId": { "type": "string" },
+        "boundEmail": { "type": "string" },
+        "boundName": { "type": "string" },
+        "locked": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["deviceHash", "boundUserId", "boundEmail", "boundName", "locked", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/app_config/super_admin": {
+      "schema": { "$ref": "#/entities/SuperAdminConfig" },
+      "description": "Active Super Admin pointer enabling secure ownership transfer."
+    },
+    "/normal_admins/{slotId}": {
+      "schema": { "$ref": "#/entities/NormalAdminSlot" },
+      "description": "Up to 3 fixed Normal Admin slots (admin_1, admin_2, admin_3) managed exclusively by Super Admin."
+    },
+    "/admin_activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminActivityLog" },
+      "description": "Immutable Admin Activity Log readable only by Super Admin."
+    },
+    "/app_config/owner_wallet": {
+      "schema": { "$ref": "#/entities/OwnerWallet" },
+      "description": "Singleton organizer wallet receiving all paid match entry fees."
+    },
+    "/app_config/owner_wallet/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/OwnerWalletTransaction" },
+      "description": "Immutable revenue and payout ledger for the organizer wallet."
+    },
+    "/referral_codes/{code}": {
+      "schema": { "$ref": "#/entities/ReferralRecord" },
+      "description": "Public non-PII referral code directory mapping code -> userId."
+    },
+    "/referrals/{referredUserId}": {
+      "schema": { "$ref": "#/entities/ReferralRecord" },
+      "description": "Verified referral claims."
+    },
+    "/app_config/{docId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Dynamic app configuration managed by Super Admin inside the app."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminEntry" },
+      "description": "Legacy deprecated admin collection (read/delete by Super Admin only)."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User account profile, anti-cheat status, and wallet summary."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "Immutable wallet transaction history."
+    },
+    "/deposit_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/DepositRequest" },
+      "description": "bKash and Nagad Send-Money Add Money requests."
+    },
+    "/withdraw_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/WithdrawRequest" },
+      "description": "Password-protected bKash and Nagad withdraw requests."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/TournamentMatch" },
+      "description": "Customizable Free Fire matches published by organizer."
+    },
+    "/matches/{matchId}/room/{docId}": {
+      "schema": { "$ref": "#/entities/MatchRoomCredentials" },
+      "description": "Private Room ID and Password."
+    },
+    "/matches/{matchId}/registrations/{userId}": {
+      "schema": { "$ref": "#/entities/MatchRegistration" },
+      "description": "Team registrations and live match scoreboard rows."
+    },
+    "/matches/{matchId}/registrations/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/RegistrationPrivateContact" },
+      "description": "Isolated PII contact number for team registration."
+    },
+    "/standings/{entryId}": {
+      "schema": { "$ref": "#/entities/TournamentStanding" },
+      "description": "Overall tournament points table and rankings."
+    },
+    "/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Live support tickets between users and admin."
+    },
+    "/support_tickets/{ticketId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/SupportMessage" },
+      "description": "Chat messages within a live support ticket."
+    },
+    "/cheat_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/CheatReport" },
+      "description": "Anti-cheat / panel / emulator reports reviewed by admin."
+    },
+    "/diamond_packages/{packageId}": {
+      "schema": { "$ref": "#/entities/DiamondPackage" },
+      "description": "Super-Admin-managed Free Fire Diamond & Membership top-up catalog."
+    },
+    "/diamond_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/DiamondOrder" },
+      "description": "Player Diamond Top-Up orders processed by Super Admin from external top-up sites."
+    },
+    "/device_locks/{deviceHash}": {
+      "schema": { "$ref": "#/entities/DeviceLock" },
+      "description": "1-account-per-device lock binding a physical device fingerprint to a single user ID."
+    }
+  }
+}

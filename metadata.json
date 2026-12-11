@@ -1,0 +1,6 @@
+{
+  "name": "RTY TOUR BD",
+  "description": "RTY TOUR BD — ফ্রি ফায়ার টুর্নামেন্ট, লাইভ স্কোরবোর্ড, অটোমেটিক পয়েন্ট টেবিল ও র‍্যাঙ্কিং, দল নিবন্ধন, বিকাশ ও নগদ ওয়ালেট এবং লাইভ সাপোর্ট অ্যাপ।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
